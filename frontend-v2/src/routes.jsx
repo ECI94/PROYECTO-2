@@ -12,6 +12,7 @@ const GamePage = React.lazy(() => import('./pages/GamePage'));
 const GameSummaryPage = React.lazy(() => import('./pages/GameSummaryPage'));
 const AdminPage = React.lazy(() => import('./pages/AdminPage'));
 const CompleteProfilePage = React.lazy(() => import('./pages/CompleteProfilePage'));
+const VoiceSettingsPage = React.lazy(() => import('./pages/VoiceSettingsPage'));
 const ProtectedRoute = React.lazy(() => import('./components/ProtectedRoute'));
 
 export default function AppRoutes() {
