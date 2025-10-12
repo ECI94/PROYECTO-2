@@ -308,8 +308,10 @@ class VoiceService {
    * Enable voice mode
    */
   enableVoiceMode() {
+    console.log('[VoiceService] Enabling voice mode');
     this.settings.enabled = true;
     this.saveSettings({ enabled: true });
+    console.log('[VoiceService] Voice mode enabled. Settings:', this.settings);
   }
 
   /**
@@ -338,6 +340,13 @@ class VoiceService {
       this.enableVoiceMode();
     }
     return this.isVoiceModeEnabled();
+  }
+}
+
+// Export singleton instance
+const voiceService = new VoiceService();
+export default voiceService;
+ return this.isVoiceModeEnabled();
   }
 }
 

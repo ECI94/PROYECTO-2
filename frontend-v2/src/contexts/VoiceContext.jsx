@@ -18,7 +18,7 @@ export function VoiceProvider({ children }) {
   const [isVoiceModeReady, setIsVoiceModeReady] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [voiceSettings, setVoiceSettings] = useState(null);
+  const [voiceSettings, setVoiceSettings] = useState(voiceService.getSettings());
   const [hasVisualDifficulty, setHasVisualDifficulty] = useState(false);
 
   /**
@@ -134,9 +134,15 @@ export function VoiceProvider({ children }) {
    */
   const speak = async (text, options = {}) => {
     if (!voiceModeEnabled) {
-      console.warn('[VoiceContext] Voice mode not enabled');
+      console.warn('[VoiceContext] Voice mode not enabled. Current state:', {
+        voiceModeEnabled,
+        isVoiceModeReady,
+        hasVisualDifficulty,
+        voiceSettings
+      });
       return;
     }
+    console.log('[VoiceContext] Calling voiceService.speak with text:', text.substring(0, 50));
     return await voiceService.speak(text, options);
   };
 
@@ -145,9 +151,15 @@ export function VoiceProvider({ children }) {
    */
   const speakQuestion = async (questionText, options = []) => {
     if (!voiceModeEnabled) {
-      console.warn('[VoiceContext] Voice mode not enabled');
+      console.warn('[VoiceContext] Voice mode not enabled for speakQuestion. Current state:', {
+        voiceModeEnabled,
+        isVoiceModeReady,
+        hasVisualDifficulty,
+        voiceSettings
+      });
       return;
     }
+    console.log('[VoiceContext] Calling voiceService.speakQuestion with text:', questionText.substring(0, 50));
     return await voiceService.speakQuestion(questionText, options);
   };
 
