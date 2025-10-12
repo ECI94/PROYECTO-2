@@ -9,6 +9,7 @@ import Alert from '../components/ui/Alert';
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visualDifficulty, setVisualDifficulty] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -44,6 +45,21 @@ export default function RegisterPage() {
           <div>
             <label className="block mb-1 text-sm text-white/80" htmlFor="password">Contraseña</label>
             <Input id="password" type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required disabled={loading} />
+          </div>
+
+          <div className="flex items-start gap-3 p-4 rounded-lg bg-white/5 border border-white/10">
+            <input 
+              id="visualDifficulty" 
+              type="checkbox" 
+              checked={visualDifficulty}
+              onChange={e => setVisualDifficulty(e.target.checked)}
+              disabled={loading}
+              className="mt-1 h-4 w-4 rounded border-white/20 bg-white/10 text-bb-primary focus:ring-2 focus:ring-bb-primary focus:ring-offset-0"
+            />
+            <label htmlFor="visualDifficulty" className="flex-1 text-sm">
+              <div className="font-semibold text-white">🎤 Tengo dificultades visuales</div>
+              <div className="text-white/70 mt-1">Activar el modo de voz para accesibilidad (permite responder preguntas por voz y escuchar las preguntas)</div>
+            </label>
           </div>
 
           {error && <Alert intent="error">{error}</Alert>}

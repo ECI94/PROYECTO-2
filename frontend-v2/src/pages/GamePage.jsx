@@ -180,6 +180,7 @@ export default function GamePage() {
                     selected={selected}
                     showResult={showResult}
                     correctIndex={result?.correctAnswerIndex ?? null}
+                    questionId={question.id || `q_${questionIndex}`}
                   />
                 </div>
                 <div className="shrink-0 pt-1">

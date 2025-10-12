@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../AuthContext'
+import { useVoice } from '../contexts/VoiceContext'
 
 function MenuIcon({ open }) {
   return (
@@ -15,6 +17,8 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const isHome = location.pathname === '/'
+  const { user } = useAuth()
+  const { voiceModeEnabled, toggleVoiceMode, hasVisualDifficulty, isSpeaking } = useVoice()
 
   return (
     <header className="bg-transparent backdrop-blur-md border-white/10 border-b w-full py-2">
@@ -28,7 +32,16 @@ export default function Navbar() {
           {!isHome && <Link to="/" className="text-sm hover:underline">Inicio</Link>}
           <Link to="/dashboard" className="text-sm hover:underline">Panel</Link>
           {!isHome && <Link to="/ranking" className="text-sm hover:underline">Ranking</Link>}
-          <Link to="/login" className="bg-bb-primary px-3 py-2 rounded-md text-sm">Iniciar</Link>
+          {user && hasVisualDifficulty && (
+            <Link to="/voice-settings" className="text-sm hover:underline flex items-center gap-1">
+              ⚙️ Voz
+            </Link>
+          )}
+          {user ? (
+            <Link to="/profile" className="bg-bb-primary px-3 py-2 rounded-md text-sm">Perfil</Link>
+          ) : (
+            <Link to="/login" className="bg-bb-primary px-3 py-2 rounded-md text-sm">Iniciar</Link>
+          )}
         </nav>
 
         <button
@@ -44,10 +57,30 @@ export default function Navbar() {
       {/* Mobile drawer */}
       <div className={`md:hidden bg-bb-bg-primary/95 border-t border-white/5 transition-[max-height] duration-300 overflow-hidden ${open ? 'max-h-80' : 'max-h-0'}`}>
         <div className="flex flex-col gap-2 px-4 py-4">
+          {user && (
+            <button
+              onClick={() => { toggleVoiceMode(); setOpen(false); }}
+              className={`flex items-center justify-center gap-2 px-3 py-3 rounded-md text-base font-medium transition ${
+                voiceModeEnabled
+                  ? 'bg-purple-500/20 border border-purple-400/40 text-purple-200'
+                  : 'bg-white/5 border border-white/20 text-white/60'
+              }`}
+            >
+              {voiceModeEnabled ? '🎤' : '🎙️'}
+              <span>{voiceModeEnabled ? 'Modo de Voz: ON' : 'Modo de Voz: OFF'}</span>
+            </button>
+          )}
           {!isHome && <Link to="/" className="block px-3 py-3 rounded-md text-base" onClick={() => setOpen(false)}>Inicio</Link>}
           <Link to="/dashboard" className="block px-3 py-3 rounded-md text-base" onClick={() => setOpen(false)}>Panel</Link>
           {!isHome && <Link to="/ranking" className="block px-3 py-3 rounded-md text-base" onClick={() => setOpen(false)}>Ranking</Link>}
-          <Link to="/login" className="block bg-bb-primary px-3 py-3 rounded-md text-white text-base" onClick={() => setOpen(false)}>Iniciar</Link>
+          {user && hasVisualDifficulty && (
+            <Link to="/voice-settings" className="block px-3 py-3 rounded-md text-base" onClick={() => setOpen(false)}>⚙️ Configuración de Voz</Link>
+          )}
+          {user ? (
+            <Link to="/profile" className="block bg-bb-primary px-3 py-3 rounded-md text-white text-base" onClick={() => setOpen(false)}>Perfil</Link>
+          ) : (
+            <Link to="/login" className="block bg-bb-primary px-3 py-3 rounded-md text-white text-base" onClick={() => setOpen(false)}>Iniciar</Link>
+          )}
         </div>
       </div>
     </header>
