@@ -6,6 +6,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Alert from '../components/ui/Alert';
+import { useAccessibilityAnnouncer } from '../hooks/useAccessibilityAnnouncer';
 
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
@@ -14,6 +15,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { announceError, announceSuccess } = useAccessibilityAnnouncer();
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -30,9 +32,15 @@ export default function RegisterPage() {
         stats: { gamesPlayed: 0, wins: 0, correctAnswers: 0 }
       }, { merge: true });
       
+      const message = visualDifficulty 
+        ? 'Cuenta creada exitosamente. El modo de voz se activará automáticamente para ayudarte con la accesibilidad. Redirigiendo para completar tu perfil'
+        : 'Cuenta creada exitosamente. Redirigiendo para completar tu perfil';
+      await announceSuccess(message);
+      
       navigate('/complete-profile');
     } catch (err) {
       setError(err.message);
+      await announceError('Error al crear la cuenta: ' + err.message);
     } finally {
       setLoading(false);
     }

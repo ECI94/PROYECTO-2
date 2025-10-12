@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { auth } from '../services/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useNavigate, Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Alert from '../components/ui/Alert';
+import { useAccessibilityAnnouncer } from '../hooks/useAccessibilityAnnouncer';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -12,6 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { announceError, announceSuccess } = useAccessibilityAnnouncer();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -19,9 +21,11 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      await announceSuccess('Sesión iniciada correctamente. Redirigiendo al panel de control');
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);
+      await announceError('Error al iniciar sesión: ' + err.message);
     } finally {
       setLoading(false);
     }
