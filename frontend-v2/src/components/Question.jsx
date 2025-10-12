@@ -4,15 +4,18 @@ import { useVoice } from '../contexts/VoiceContext';
 
 export default function Question({ text, question, options, onSelect, selected, showResult = false, correctIndex = null, questionId }) {
   const title = typeof text === 'string' && text.length > 0 ? text : question;
-  const { voiceModeEnabled, speakQuestion, listenForAnswer, isSpeaking, isListening, stopSpeaking, stopListening } = useVoice();
+  const { voiceModeEnabled, voiceSettings, speakQuestion, listenForAnswer, isSpeaking, isListening, stopSpeaking, stopListening } = useVoice();
   const [voiceError, setVoiceError] = useState(null);
   const [recognizedAnswer, setRecognizedAnswer] = useState(null);
 
-  // Auto-read question when it appears (if voice mode is enabled)
+  // Auto-read question when it appears (if voice mode is enabled AND autoRead is true)
   useEffect(() => {
-    if (voiceModeEnabled && title && options.length > 0 && !showResult) {
+    const shouldAutoRead = voiceModeEnabled && voiceSettings?.autoRead !== false;
+    
+    if (shouldAutoRead && title && options.length > 0 && !showResult) {
       const readQuestion = async () => {
         try {
+          console.log('[Question] Auto-reading question:', title);
           await speakQuestion(title, options);
         } catch (error) {
           console.error('[Question] Error reading question:', error);
@@ -24,7 +27,7 @@ export default function Question({ text, question, options, onSelect, selected, 
     return () => {
       stopSpeaking();
     };
-  }, [title, voiceModeEnabled]);
+  }, [title, voiceModeEnabled, voiceSettings?.autoRead]);
 
   // Handle voice answer button click
   const handleVoiceAnswer = async () => {
