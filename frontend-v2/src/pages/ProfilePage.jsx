@@ -8,7 +8,7 @@ import Button from '../components/ui/Button';
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const { voiceModeEnabled, toggleVoiceMode, hasVisualDifficulty, updateVisualDifficulty } = useVoice();
+  const { voiceModeEnabled, toggleVoiceMode, hasVisualDifficulty, updateVisualDifficulty, speak } = useVoice();
   const [stats, setStats] = useState(null);
   const [apiError, setApiError] = useState('');
   const [apiRaw, setApiRaw] = useState(null);
@@ -46,17 +46,35 @@ export default function ProfilePage() {
     fetchProfile();
   }, [user]);
 
-  const handleToggleVoiceMode = () => {
+  const handleToggleVoiceMode = async () => {
     toggleVoiceMode();
+    const newState = !voiceModeEnabled;
+    if (newState) {
+      // Speak after a small delay to let voice mode initialize
+      setTimeout(() => {
+        speak('Modo de voz activado. Ahora las preguntas se leerán automáticamente y podrás responder por voz').catch(console.error);
+      }, 500);
+    }
   };
 
   const handleToggleVisualDifficulty = async () => {
     setUpdatingAccessibility(true);
     try {
-      await updateVisualDifficulty(!hasVisualDifficulty);
+      const newValue = !hasVisualDifficulty;
+      await updateVisualDifficulty(newValue);
+      
+      if (voiceModeEnabled) {
+        const message = newValue 
+          ? 'Configuración de dificultad visual activada. El modo de voz se activará automáticamente cuando inicies sesión'
+          : 'Configuración de dificultad visual desactivada';
+        await speak(message);
+      }
     } catch (error) {
       console.error('[ProfilePage] Error updating visual difficulty:', error);
       alert('Error al actualizar la configuración de accesibilidad');
+      if (voiceModeEnabled) {
+        await speak('Error al actualizar la configuración de accesibilidad');
+      }
     } finally {
       setUpdatingAccessibility(false);
     }

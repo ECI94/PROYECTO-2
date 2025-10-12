@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../AuthContext';
+import { useVoice } from '../contexts/VoiceContext';
 import ManualQuestionForm from './ManualQuestionForm';
 import { fetchTopics, fetchDifficultyLevels } from '../services/api';
 import Button from './ui/Button';
@@ -11,6 +12,7 @@ import LoadingOverlay from './ui/LoadingOverlay';
 
 const AIQuestionGenerator = ({ onQuestionsGenerated, onClose }) => {
   const { user } = useAuth();
+  const { voiceModeEnabled, hasVisualDifficulty, speak } = useVoice();
   const [topics, setTopics] = useState([]);
   const [selectedTopic, setSelectedTopic] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState('medium');
@@ -28,6 +30,17 @@ const AIQuestionGenerator = ({ onQuestionsGenerated, onClose }) => {
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [difficultyLevels, setDifficultyLevels] = useState([]);
+
+  // Announce initial guidance when component loads
+  useEffect(() => {
+    if (voiceModeEnabled && hasVisualDifficulty) {
+      const announceGuidance = async () => {
+        await speak('Generador de preguntas con inteligencia artificial. Aquí puedes crear preguntas personalizadas para tus juegos. Paso uno: Selecciona un tema de la lista. Usa las flechas o presiona enter para navegar por las opciones.');
+      };
+      const timer = setTimeout(announceGuidance, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [voiceModeEnabled, hasVisualDifficulty]);
 
   useEffect(() => {
     loadTopics();
@@ -62,11 +75,18 @@ const AIQuestionGenerator = ({ onQuestionsGenerated, onClose }) => {
   const generateQuestions = async () => {
     if (!selectedTopic) {
       setError('Por favor selecciona un tema válido');
+      if (voiceModeEnabled && hasVisualDifficulty) {
+        await speak('Error: Por favor selecciona un tema válido antes de generar preguntas');
+      }
       return;
     }
 
     setLoading(true);
     setError('');
+    
+    if (voiceModeEnabled && hasVisualDifficulty) {
+      await speak(`Generando preguntas sobre el tema ${selectedTopic} con dificultad ${selectedDifficulty}. Por favor espera un momento`);
+    }
 
     try {
       const apiBase = import.meta.env.VITE_API_URL;
@@ -139,18 +159,30 @@ const AIQuestionGenerator = ({ onQuestionsGenerated, onClose }) => {
         }
         if (!saveOk) {
           setLoading(false);
+          if (voiceModeEnabled && hasVisualDifficulty) {
+            await speak('Error al guardar las preguntas. Por favor intenta de nuevo');
+          }
           return;
         }
         // Redirigir al usuario a la pantalla principal para que pueda crear la partida manualmente
+        if (voiceModeEnabled && hasVisualDifficulty) {
+          await speak(`¡Preguntas generadas exitosamente! Se crearon ${data.questions.length} preguntas sobre ${selectedTopic}. Ahora puedes crear tu partida.`);
+        }
         onQuestionsGenerated(data.questions);
         setLoading(false);
         // No navegues ni cierres aquí, deja que el Dashboard controle el cierre
       } else {
         setError(data.error || 'Error generando preguntas');
         setError('No se pudieron generar las preguntas: ' + (data.error || 'Por favor, intenta de nuevo.'));
+        if (voiceModeEnabled && hasVisualDifficulty) {
+          await speak(`Error al generar las preguntas: ${data.error || 'Por favor intenta de nuevo'}`);
+        }
       }
     } catch (error) {
       setError('Error de conexión. Por favor, verifica tu conexión a internet e intenta nuevamente.');
+      if (voiceModeEnabled && hasVisualDifficulty) {
+        await speak('Error de conexión. Verifica tu conexión a internet e intenta nuevamente');
+      }
     } finally {
       setLoading(false);
     }
