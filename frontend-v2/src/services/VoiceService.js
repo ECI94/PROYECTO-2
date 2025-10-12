@@ -346,10 +346,3 @@ class VoiceService {
 // Export singleton instance
 const voiceService = new VoiceService();
 export default voiceService;
- return this.isVoiceModeEnabled();
-  }
-}
-
-// Export singleton instance
-const voiceService = new VoiceService();
-export default voiceService;
