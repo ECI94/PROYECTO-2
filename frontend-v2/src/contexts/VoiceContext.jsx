@@ -206,7 +206,18 @@ export function VoiceProvider({ children }) {
     }
 
     try {
-      await adminAccessibility.updateConfig({ visualDifficulty: value });
+      // Update in Firestore
+      const { doc: docRef, setDoc } = await import('firebase/firestore');
+      const userRef = docRef(db, 'users', user.uid);
+      await setDoc(userRef, { visualDifficulty: value }, { merge: true });
+
+      // Update in backend (optional, for stats)
+      try {
+        await adminAccessibility.updateConfig({ visualDifficulty: value });
+      } catch (apiError) {
+        console.warn('[VoiceContext] API update failed (not critical):', apiError);
+      }
+
       setHasVisualDifficulty(value);
 
       // Auto-enable/disable voice mode based on setting

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../AuthContext';
+import { useVoice } from '../contexts/VoiceContext';
 import { useNavigate } from 'react-router-dom';
 import { getSocket } from '../services/socket';
 import Button from '../components/ui/Button';
@@ -15,6 +16,7 @@ const AIQuestionGenerator = React.lazy(() => import('../components/AIQuestionGen
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
+  const { voiceModeEnabled, speak, isVoiceModeReady } = useVoice();
   const navigate = useNavigate();
   const [gameCode, setGameCode] = useState('');
   const [publicGames, setPublicGames] = useState([]);
@@ -24,6 +26,24 @@ export default function DashboardPage() {
   const [generatedQuestions, setGeneratedQuestions] = useState([]);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Audio guidance when page loads
+  useEffect(() => {
+    if (isVoiceModeReady && voiceModeEnabled) {
+      const announceDashboard = async () => {
+        try {
+          const publicGamesCount = publicGames.length;
+          const guidance = `Estás en el panel de control. Puedes crear una nueva partida, unirte a una partida con un código, o explorar ${publicGamesCount} partidas públicas disponibles.`;
+          await speak(guidance);
+        } catch (error) {
+          console.error('[DashboardPage] Error announcing page:', error);
+        }
+      };
+      
+      const timer = setTimeout(announceDashboard, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [voiceModeEnabled, isVoiceModeReady, publicGames.length, speak]);
 
   useEffect(() => {
     fetchPublicGames();
@@ -169,8 +189,14 @@ export default function DashboardPage() {
     if (questions && questions.length > 0 && questions[0].category) {
       setSelectedTopic(questions[0].category);
     }
-    setSuccessMessage(`¡Listo! Se generaron ${questions.length} preguntas para el tema "${questions[0]?.category || ''}". 🎉`);
+    const message = `¡Listo! Se generaron ${questions.length} preguntas para el tema "${questions[0]?.category || ''}". 🎉`;
+    setSuccessMessage(message);
     setTimeout(() => setSuccessMessage(''), 5000);
+    
+    // Audio feedback
+    if (voiceModeEnabled) {
+      speak(message).catch(err => console.error('[DashboardPage] Error announcing success:', err));
+    }
   };
 
   const handleDeleteGame = async (gameId) => {

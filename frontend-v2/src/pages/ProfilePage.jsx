@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import { useVoice } from '../contexts/VoiceContext';
 import { Card, CardBody, CardHeader } from '../components/ui/Card';
 import Alert from '../components/ui/Alert';
+import Button from '../components/ui/Button';
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const { voiceModeEnabled, toggleVoiceMode, hasVisualDifficulty, updateVisualDifficulty } = useVoice();
   const [stats, setStats] = useState(null);
   const [apiError, setApiError] = useState('');
   const [apiRaw, setApiRaw] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [updatingAccessibility, setUpdatingAccessibility] = useState(false);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -41,6 +46,22 @@ export default function ProfilePage() {
     fetchProfile();
   }, [user]);
 
+  const handleToggleVoiceMode = () => {
+    toggleVoiceMode();
+  };
+
+  const handleToggleVisualDifficulty = async () => {
+    setUpdatingAccessibility(true);
+    try {
+      await updateVisualDifficulty(!hasVisualDifficulty);
+    } catch (error) {
+      console.error('[ProfilePage] Error updating visual difficulty:', error);
+      alert('Error al actualizar la configuración de accesibilidad');
+    } finally {
+      setUpdatingAccessibility(false);
+    }
+  };
+
   if (loading) return (
     <div className="px-4 py-10 min-h-screen container">
       <Card>
@@ -51,7 +72,7 @@ export default function ProfilePage() {
     </div>
   );
   return (
-    <div className="container min-h-screen px-4 py-8 pt-24">
+    <div className="container min-h-screen px-4 py-8 pt-24 space-y-6">
       <Card className="mx-auto max-w-3xl">
         <CardHeader className="flex items-center gap-4">
           <img
@@ -94,6 +115,83 @@ export default function ProfilePage() {
                 </details>
               )}
             </>
+          )}
+        </CardBody>
+      </Card>
+
+      {/* Accessibility Settings Card */}
+      <Card className="mx-auto max-w-3xl">
+        <CardHeader>
+          <h3 className="font-bold text-xl">🎤 Configuración de Accesibilidad</h3>
+          <p className="text-sm text-white/70 mt-1">
+            Ajusta las opciones de voz y accesibilidad
+          </p>
+        </CardHeader>
+        <CardBody className="space-y-4">
+          {/* Visual Difficulty Setting */}
+          <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+            <label className="flex items-start justify-between cursor-pointer">
+              <div className="flex-1">
+                <div className="font-semibold text-white">🎤 Tengo dificultades visuales</div>
+                <div className="text-sm text-white/70 mt-1">
+                  Activa automáticamente el modo de voz para accesibilidad
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={hasVisualDifficulty}
+                onChange={handleToggleVisualDifficulty}
+                disabled={updatingAccessibility}
+                className="mt-1 h-5 w-5 rounded border-white/20 bg-white/10 text-bb-primary focus:ring-2 focus:ring-bb-primary"
+              />
+            </label>
+          </div>
+
+          {/* Voice Mode Toggle */}
+          <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+            <label className="flex items-start justify-between cursor-pointer">
+              <div className="flex-1">
+                <div className="font-semibold text-white">🔊 Modo de Voz</div>
+                <div className="text-sm text-white/70 mt-1">
+                  {voiceModeEnabled 
+                    ? 'El modo de voz está activo. Las preguntas se leerán automáticamente y podrás responder por voz.'
+                    : 'Activa el modo de voz para que las preguntas se lean automáticamente y poder responder por voz.'
+                  }
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={voiceModeEnabled}
+                onChange={handleToggleVoiceMode}
+                className="mt-1 h-5 w-5 rounded border-white/20 bg-white/10 text-bb-primary focus:ring-2 focus:ring-bb-primary"
+              />
+            </label>
+          </div>
+
+          {/* Link to Voice Settings */}
+          {voiceModeEnabled && (
+            <div className="pt-3 border-t border-white/10">
+              <Button as={Link} to="/voice-settings" className="w-full" variant="secondary">
+                ⚙️ Configuración Avanzada de Voz
+              </Button>
+              <p className="text-xs text-white/60 mt-2 text-center">
+                Personaliza la velocidad, volumen, tono y voz del lector de pantalla
+              </p>
+            </div>
+          )}
+          
+          {!voiceModeEnabled && (
+            <Alert intent="info">
+              <div className="text-sm">
+                <strong>💡 ¿Sabías qué?</strong> El modo de voz te permite:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li>Escuchar las preguntas automáticamente</li>
+                  <li>Responder usando tu voz</li>
+                  <li>Recibir retroalimentación de audio</li>
+                  <li>Navegar la aplicación con guías de audio</li>
+                </ul>
+              </div>
+            </Alert>
           )}
         </CardBody>
       </Card>

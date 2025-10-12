@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import { useVoice } from '../contexts/VoiceContext';
 import { getSocket } from '../services/socket';
 import Question from '../components/Question';
 import Timer from '../components/Timer';
@@ -12,6 +13,7 @@ export default function GamePage() {
   const [questionTimeout, setQuestionTimeout] = useState(false);
   const { gameId } = useParams();
   const { user } = useAuth();
+  const { voiceModeEnabled, speak, isVoiceModeReady } = useVoice();
   const [question, setQuestion] = useState(null);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(0);
@@ -72,6 +74,26 @@ export default function GamePage() {
       setShowResult(true);
       setResult({ correctAnswerIndex, explanation });
       setPlayers(players);
+      
+      // Audio feedback for answer result
+      if (voiceModeEnabled && isVoiceModeReady) {
+        const wasCorrect = selected === correctAnswerIndex;
+        const correctOption = question?.options?.[correctAnswerIndex];
+        
+        let feedback = wasCorrect 
+          ? '¡Respuesta correcta! Bien hecho.' 
+          : `Respuesta incorrecta. La respuesta correcta era: Opción ${String.fromCharCode(65 + correctAnswerIndex)}`;
+        
+        if (correctOption) {
+          feedback += ` ${correctOption}.`;
+        }
+        
+        if (explanation) {
+          feedback += ` Explicación: ${explanation}`;
+        }
+        
+        speak(feedback).catch(err => console.error('[GamePage] Error speaking result:', err));
+      }
     }
     function onGameFinished({ players }) {
       console.log('[GamePage] Evento gameFinished recibido:', players);
@@ -80,6 +102,11 @@ export default function GamePage() {
     function onGameStarted({ questionsCount }) {
       console.log('[GamePage] Evento gameStarted recibido:', questionsCount);
       setTotalQuestions(questionsCount);
+      
+      // Audio guidance for game start
+      if (voiceModeEnabled && isVoiceModeReady) {
+        speak(`El juego ha comenzado. Prepárate para responder ${questionsCount} preguntas. Puedes responder haciendo clic en las opciones o usando el botón de micrófono para responder por voz.`).catch(err => console.error('[GamePage] Error announcing game start:', err));
+      }
     }
 
       socket.on('connect', onConnect);

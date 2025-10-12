@@ -1,12 +1,35 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { useVoice } from "../contexts/VoiceContext";
 import Layout from "../components/Layout";
 import { Card, CardBody } from "../components/ui/Card";
 import Button from "../components/ui/Button";
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { voiceModeEnabled, speak, isVoiceModeReady } = useVoice();
+
+  // Audio guidance when page loads
+  useEffect(() => {
+    if (isVoiceModeReady && voiceModeEnabled) {
+      const announcePageContent = async () => {
+        try {
+          const greeting = user 
+            ? `Bienvenido a BrainBlitz, ${user.displayName || 'usuario'}. Estás en la página principal. Puedes ir al panel para jugar.`
+            : 'Bienvenido a BrainBlitz, la experiencia definitiva de trivia multijugador. Puedes iniciar sesión o registrarte para comenzar a jugar.';
+          
+          await speak(greeting);
+        } catch (error) {
+          console.error('[HomePage] Error announcing page:', error);
+        }
+      };
+      
+      // Delay to let page render
+      const timer = setTimeout(announcePageContent, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [user, voiceModeEnabled, isVoiceModeReady, speak]);
 
   return (
     <Layout>
