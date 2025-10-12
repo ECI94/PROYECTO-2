@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { auth } from '../services/firebase';
+import { auth, db } from '../services/firebase';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 import { useNavigate, Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -19,7 +20,16 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Save visualDifficulty preference to Firestore
+      await setDoc(doc(db, 'users', userCredential.user.uid), {
+        email: userCredential.user.email,
+        visualDifficulty,
+        createdAt: new Date().toISOString(),
+        stats: { gamesPlayed: 0, wins: 0, correctAnswers: 0 }
+      }, { merge: true });
+      
       navigate('/complete-profile');
     } catch (err) {
       setError(err.message);
